@@ -70,6 +70,14 @@ async function png(svg, file, width, height) {
   await img.png({ compressionLevel: 9, adaptiveFiltering: true }).toFile(file);
 }
 
+/** Inline the mark without leaking its gradient IDs into the outer SVG. */
+function embedMark(size) {
+  return mark({ size })
+    .replace(/<svg[^>]*>|<\/svg>/g, '')
+    .replace(/id="([^"]+)"/g, 'id="logo-$1"')
+    .replace(/url\(#([^)]+)\)/g, 'url(#logo-$1)');
+}
+
 // ---- Icons -------------------------------------------------------------
 const iconSvg = mark();
 await writeFile(path.join(icons, 'icon.svg'), iconSvg);
@@ -110,7 +118,7 @@ for (const [w, h, dw, dh, dpr] of splashSizes) {
   const title = Math.round(w * 0.085);
   const tag = Math.round(w * 0.021);
   const gap = Math.round(h * 0.055);
-  const inner = mark({ size: logo }).replace(/<svg[^>]*>|<\/svg>/g, '');
+  const inner = embedMark(logo);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <defs>
     <radialGradient id="bg" cx=".26" cy=".18" r="1.05">
@@ -161,7 +169,7 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="${ogW}" height="${ogH
   </defs>
   <rect width="${ogW}" height="${ogH}" fill="url(#bg)"/><rect width="${ogW}" height="${ogH}" fill="url(#grid)"/>
   <circle cx="140" cy="90" r="420" fill="url(#ga)"/><circle cx="1130" cy="600" r="360" fill="url(#gb)"/>
-  <g transform="translate(74 80)">${mark({ size: ogLogo }).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
+  <g transform="translate(74 80)">${embedMark(ogLogo)}</g>
   <text x="74" y="372" fill="${BRAND.muted}" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600" letter-spacing="6">IOS CAPABILITY FIELD GUIDE</text>
   <text x="72" y="468" fill="${BRAND.text}" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="-3">PWA ATLAS</text>
   <text x="74" y="520" fill="${BRAND.muted}" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="400">Every PWA capability. One home screen.</text>

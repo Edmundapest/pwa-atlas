@@ -3,6 +3,7 @@
 
 import { supportData } from './support-data.js';
 import { installed, isIOS, isSecure, iosVersion } from './lib.js';
+import { EXTRA_CAPABILITIES } from './registry-extras.js';
 
 export const CATEGORIES = [
   { id: 'install', name: 'Install & identity', icon: 'home', desc: 'How a website becomes an app on the Home Screen.' },
@@ -2349,6 +2350,8 @@ el.innerHTML = policy.createHTML(untrusted);`
 );`
   }
 ];
+
+raw.push(...EXTRA_CAPABILITIES);
 
 /* ------------------------------------------------------------------------ */
 

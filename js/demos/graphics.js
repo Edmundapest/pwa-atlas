@@ -46,10 +46,10 @@ export function webgl(el) {
     vec2 p = (v_uv - 0.5) * vec2(u_res.x / u_res.y, 1.0);
     vec2 orbit = vec2(0.20 * sin(u_time * 0.42), 0.10 * cos(u_time * 0.34));
     float d = length(p - orbit);
-    float orb = smoothstep(0.30, 0.0, d);
-    float halo = smoothstep(0.48, 0.0, d) * 0.18;
-    float ring = smoothstep(0.010, 0.0, abs(length(p) - 0.35 - 0.018 * sin(u_time * 1.2)));
-    float rings = smoothstep(0.006, 0.0, abs(length(p) - 0.47 - 0.012 * cos(u_time * 0.8))) * 0.5;
+    float orb = 1.0 - smoothstep(0.0, 0.30, d);
+    float halo = (1.0 - smoothstep(0.0, 0.48, d)) * 0.18;
+    float ring = 1.0 - smoothstep(0.0, 0.010, abs(length(p) - 0.35 - 0.018 * sin(u_time * 1.2)));
+    float rings = (1.0 - smoothstep(0.0, 0.006, abs(length(p) - 0.47 - 0.012 * cos(u_time * 0.8)))) * 0.5;
     vec3 bg = mix(vec3(0.018, 0.022, 0.028), vec3(0.055, 0.075, 0.030), v_uv.y);
     vec3 lime = vec3(0.847, 1.0, 0.310);
     vec3 cyan = vec3(0.404, 0.961, 0.871);
@@ -60,7 +60,7 @@ export function webgl(el) {
     col += cyan * rings * 0.18;
     float grid = step(0.985, fract(v_uv.x * 24.0)) + step(0.985, fract(v_uv.y * 16.0));
     col += vec3(0.4) * grid * 0.03;
-    float vignette = smoothstep(1.15, 0.25, length(p));
+    float vignette = 1.0 - smoothstep(0.25, 1.15, length(p));
     col *= 0.55 + 0.45 * vignette;
     outColor = vec4(col, 1.0);
   }`;
@@ -214,10 +214,10 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
   let p = (in.uv - 0.5) * vec2f(u.aspect, 1.0);
   let orbit = vec2f(0.20 * sin(u.time * 0.42), 0.10 * cos(u.time * 0.34));
   let d = length(p - orbit);
-  let orb = smoothstep(0.30, 0.0, d);
-  let halo = smoothstep(0.48, 0.0, d) * 0.18;
-  let ring = smoothstep(0.010, 0.0, abs(length(p) - 0.35 - 0.018 * sin(u.time * 1.2)));
-  let rings = smoothstep(0.006, 0.0, abs(length(p) - 0.47 - 0.012 * cos(u.time * 0.8))) * 0.5;
+  let orb = 1.0 - smoothstep(0.0, 0.30, d);
+  let halo = (1.0 - smoothstep(0.0, 0.48, d)) * 0.18;
+  let ring = 1.0 - smoothstep(0.0, 0.010, abs(length(p) - 0.35 - 0.018 * sin(u.time * 1.2)));
+  let rings = (1.0 - smoothstep(0.0, 0.006, abs(length(p) - 0.47 - 0.012 * cos(u.time * 0.8)))) * 0.5;
   let bg = mix(vec3f(0.018, 0.022, 0.028), vec3f(0.055, 0.075, 0.030), in.uv.y);
   let lime = vec3f(0.847, 1.0, 0.310);
   let cyan = vec3f(0.404, 0.961, 0.871);
@@ -228,7 +228,7 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
   col += cyan * rings * 0.18;
   let grid = step(0.985, fract(in.uv.x * 24.0)) + step(0.985, fract(in.uv.y * 16.0));
   col += vec3f(0.4) * grid * 0.03;
-  let vignette = smoothstep(1.15, 0.25, length(p));
+  let vignette = 1.0 - smoothstep(0.25, 1.15, length(p));
   col *= 0.55 + 0.45 * vignette;
   return vec4f(col, 1.0);
 }`;
@@ -378,16 +378,17 @@ export function worker(el) {
   let worker = null;
   let started = 0;
 
-  const stop = () => {
+  const stop = (quiet = false) => {
+    const hadWorker = Boolean(worker);
     worker?.terminate();
     worker = null;
     q('[data-worker-run]', el).disabled = false;
     q('[data-worker-stop]', el).disabled = true;
-    write('Worker terminated.', 'ok');
+    if (hadWorker && !quiet) write('Worker terminated.', 'ok');
   };
 
   const start = () => {
-    stop();
+    stop(true);
     const n = Math.max(1000, Math.min(5000000, Number(q('[data-worker-n]', el).value) || 500000));
     worker = new Worker('js/worker.js', { type: 'classic' });
     started = performance.now();
@@ -411,7 +412,7 @@ export function worker(el) {
         values[values.length - 2].textContent = data.count.toLocaleString();
         values[values.length - 1].textContent = `${elapsed.toFixed(0)} ms`;
         write(`Found ${data.count.toLocaleString()} primes below ${data.n.toLocaleString()} in ${elapsed.toFixed(1)} ms`, 'ok');
-        stop();
+        stop(true);
       }
     };
     worker.onerror = (error) => {
@@ -423,7 +424,7 @@ export function worker(el) {
   };
   q('[data-worker-run]', el).addEventListener('click', start);
   q('[data-worker-stop]', el).addEventListener('click', stop);
-  bag.add(stop);
+  bag.add(() => stop(true));
   return () => bag.dispose();
 }
 

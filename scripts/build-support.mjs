@@ -1,9 +1,13 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+
 const require = createRequire(import.meta.url);
 const bcd = require('@mdn/browser-compat-data');
 
-const source = await readFile('js/registry.js', 'utf8');
+const source = [
+  await readFile('js/registry.js', 'utf8'),
+  await readFile('js/registry-extras.js', 'utf8')
+].join('\n');
 const keys = [...new Set([...source.matchAll(/['"]((?:api|manifests|css|javascript|webassembly)\.[A-Za-z0-9_.-]+)['"]/g)].map((m) => m[1]))].sort();
 
 const decode = (value) =>
@@ -44,7 +48,11 @@ for (const key of keys) {
   const entries = (Array.isArray(raw) ? raw : [raw]).filter(Boolean);
   const usable = entries.filter((entry) => parse(entry.version_added));
   if (!usable.length) {
-    out[key] = { v: null, partial: false, note: decode(entries.map((e) => e.notes || '').filter(Boolean).join(' ')) || 'Not supported.' };
+    out[key] = {
+      v: null,
+      partial: false,
+      note: decode(entries.map((entry) => entry.notes || '').filter(Boolean).join(' ')) || 'Not supported.'
+    };
     continue;
   }
   usable.sort((a, b) => score(b.version_added) - score(a.version_added));

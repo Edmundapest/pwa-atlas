@@ -20,7 +20,7 @@ page.on('console', (msg) => {
 });
 page.on('pageerror', (err) => errors.push('PAGEERROR ' + err.stack));
 
-const base = 'http://localhost:4173/';
+const base = process.env.ATLAS_URL || 'http://localhost:4173/';
 await page.goto(base, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
 
@@ -45,7 +45,7 @@ await page.click('[data-filter="all"]');
 await page.waitForTimeout(200);
 
 const ids = await page.evaluate(async () => {
-  const m = await import('/js/registry.js');
+  const m = await import(new URL('js/registry.js', location.href).href);
   return m.CAPABILITIES.filter((c) => c.demo).map((c) => ({ id: c.id, demo: c.demo }));
 });
 console.log('demo entries:', ids.length);

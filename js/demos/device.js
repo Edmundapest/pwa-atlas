@@ -406,46 +406,61 @@ export function wakeLock(el) {
 
 export function fullscreen(el) {
   const bag = createBag();
-  const render = (message = '') => {
+  el.innerHTML = `
+    <div class="demo__panel demo__panel--flush" data-fullscreen-target style="aspect-ratio:16/10;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,rgba(216,255,79,.18),transparent 55%),linear-gradient(150deg,#12170d,#08090b);border-radius:13px">
+      <div style="text-align:center">
+        <div style="font-size:1.3rem;font-weight:700;letter-spacing:-.03em">Fullscreen target</div>
+        <div class="demo__hint" style="margin-top:4px">Press the button to try</div>
+      </div>
+    </div>
+    <div class="demo__row">
+      <button class="btn btn--sm btn--accent" type="button" data-enter>Enter fullscreen</button>
+      <button class="btn btn--sm btn--ghost" type="button" data-exit disabled>Exit</button>
+      <span class="status status--neutral" data-fs-status><span class="status__dot"></span>windowed</span>
+    </div>
+    <div class="log" data-fs-log><div class="dim">Fullscreen events will appear here.</div></div>
+    <p class="demo__hint">On iPhone Safari, arbitrary elements cannot enter fullscreen — only video. On iPad from iOS 16.4, requestFullscreen() works with a non-dismissable overlay. Standalone display mode already removes the browser chrome.</p>
+  `;
+  const log = q('[data-fs-log]', el);
+  const status = q('[data-fs-status]', el);
+  const enter = q('[data-enter]', el);
+  const exit = q('[data-exit]', el);
+  const write = (message, kind = '') => logLine(log, message, kind);
+
+  const update = () => {
     const isFull = !!document.fullscreenElement;
-    el.innerHTML = `
-      <div class="demo__panel demo__panel--flush" data-fullscreen-target style="aspect-ratio:16/10;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,rgba(216,255,79,.18),transparent 55%),linear-gradient(150deg,#12170d,#08090b);border-radius:13px">
-        <div style="text-align:center">
-          <div style="font-size:1.3rem;font-weight:700;letter-spacing:-.03em">Fullscreen target</div>
-          <div class="demo__hint" style="margin-top:4px">${isFull ? 'Currently fullscreen' : 'Press the button to try'}</div>
-        </div>
-      </div>
-      <div class="demo__row">
-        <button class="btn btn--sm btn--accent" type="button" data-enter ${isFull ? 'disabled' : ''}>Enter fullscreen</button>
-        <button class="btn btn--sm btn--ghost" type="button" data-exit ${isFull ? '' : 'disabled'}>Exit</button>
-        <span class="status ${isFull ? 'status--ok' : 'status--neutral'}"><span class="status__dot"></span>${isFull ? 'fullscreen' : 'windowed'}</span>
-      </div>
-      <div class="log" data-fs-log>${message ? `<div class="ok">${esc(message)}</div>` : '<div class="dim">Fullscreen events will appear here.</div>'}</div>
-      <p class="demo__hint">On iPhone Safari, arbitrary elements cannot enter fullscreen — only video. On iPad from iOS 16.4, requestFullscreen() works with a non-dismissable overlay. Standalone display mode already removes the browser chrome.</p>
-    `;
-    const log = q('[data-fs-log]', el);
-    q('[data-enter]', el)?.addEventListener('click', async () => {
-      const target = q('[data-fullscreen-target]', el);
-      try {
-        if (!target.requestFullscreen) throw new Error('requestFullscreen() is unavailable here');
-        await target.requestFullscreen();
-        logLine(log, 'requestFullscreen() resolved.', 'ok');
-      } catch (error) {
-        logLine(log, `Fullscreen failed: ${error.message}`, 'err');
-        toast(error.message, 'bad');
-      }
-    });
-    q('[data-exit]', el)?.addEventListener('click', async () => {
-      try {
-        await document.exitFullscreen?.();
-        logLine(log, 'Exited fullscreen.', 'ok');
-      } catch (error) {
-        logLine(log, error.message, 'err');
-      }
-    });
+    enter.disabled = isFull;
+    exit.disabled = !isFull;
+    status.className = `status ${isFull ? 'status--ok' : 'status--neutral'}`;
+    status.innerHTML = `<span class="status__dot"></span>${isFull ? 'fullscreen' : 'windowed'}`;
   };
-  render();
-  bag.on(document, 'fullscreenchange', () => render());
+
+  enter.addEventListener('click', async () => {
+    const target = q('[data-fullscreen-target]', el);
+    try {
+      if (!target.requestFullscreen) throw new Error('requestFullscreen() is unavailable here');
+      await target.requestFullscreen();
+      write('requestFullscreen() resolved.', 'ok');
+    } catch (error) {
+      write(`Fullscreen failed: ${error.message}`, 'err');
+      toast(error.message, 'bad');
+    }
+    update();
+  });
+  exit.addEventListener('click', async () => {
+    try {
+      await document.exitFullscreen?.();
+      write('Exited fullscreen.', 'ok');
+    } catch (error) {
+      write(error.message, 'err');
+    }
+    update();
+  });
+  bag.on(document, 'fullscreenchange', () => {
+    update();
+    write(document.fullscreenElement ? 'Entered fullscreen.' : 'Left fullscreen.', 'ok');
+  });
+  update();
   bag.add(() => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); });
   return () => bag.dispose();
 }

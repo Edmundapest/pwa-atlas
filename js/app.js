@@ -23,7 +23,8 @@ const state = {
   deferredPrompt: null,
   revealObserver: null,
   sheetOpen: false,
-  themeMode: localStorage.getItem('atlas-theme') || 'system'
+  lockCount: 0,
+  themeMode: (() => { try { return localStorage.getItem('atlas-theme') || 'system'; } catch (_) { return 'system'; } })()
 };
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -75,8 +76,10 @@ const applyTheme = (mode, persist = true) => {
   const meta = $('#theme-color-meta');
   if (meta) meta.setAttribute('content', '#07080A');
   if (persist) {
-    if (mode === 'system') localStorage.removeItem('atlas-theme');
-    else localStorage.setItem('atlas-theme', mode);
+    try {
+      if (mode === 'system') localStorage.removeItem('atlas-theme');
+      else localStorage.setItem('atlas-theme', mode);
+    } catch (_) {}
   }
   state.themeMode = mode;
 };
@@ -97,7 +100,12 @@ const parseRoute = () => {
 };
 
 const updateNav = () => {
-  $$('[data-nav]').forEach((link) => link.classList.toggle('is-active', link.dataset.nav === state.view));
+  $$('[data-nav]').forEach((link) => {
+    const active = link.dataset.nav === state.view;
+    link.classList.toggle('is-active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
 };
 
 const renderView = (view, parsed = {}) => {
@@ -115,7 +123,7 @@ const renderView = (view, parsed = {}) => {
   else html = overviewHTML();
   main.innerHTML = html;
   bindView(view);
-  window.scrollTo({ top: 0, behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
+  window.scrollTo(0, 0);
   setupReveal();
 };
 
@@ -538,7 +546,7 @@ const scanHTML = () => {
           <button class="btn btn--ghost" type="button" data-copy-report>Copy report</button>
         </div>
         <div class="scan-progress"><span id="scan-progress" style="width:${results.length ? 100 : 0}%"></span></div>
-        <div class="demo__hint" style="margin-top:8px" id="scan-current">${state.scan.done ? `Scan complete · ${results.length} checks` : state.scan.running ? 'Scanning…' : 'Ready when you are.'}</div>
+        <div class="demo__hint" style="margin-top:8px" id="scan-current" role="status" aria-live="polite">${state.scan.done ? `Scan complete · ${results.length} checks` : state.scan.running ? 'Scanning…' : 'Ready when you are.'}</div>
       </div>
       <div class="scan-ring-wrap">
         ${scanRing(score)}
@@ -716,6 +724,16 @@ const cleanupDemo = () => {
   state.cleanup = null;
 };
 
+const lockBody = () => {
+  state.lockCount += 1;
+  document.body.classList.add('is-locked');
+};
+
+const unlockBody = () => {
+  state.lockCount = Math.max(0, state.lockCount - 1);
+  if (!state.lockCount) document.body.classList.remove('is-locked');
+};
+
 const statusIcon = (stateName) => {
   if (stateName === 'ok') return 'check';
   if (stateName === 'partial') return 'activity';
@@ -740,13 +758,13 @@ const showSheet = (cap) => {
         <p class="detail__tagline">${esc(cap.tagline)}</p>
         ${reqs ? `<div class="detail__requirements" style="margin-top:10px">${reqs}</div>` : ''}
         <div class="detail__status-row">
-          <span class="status ${entry.status.className}"><span class="status__dot"></span>${esc(entry.status.label)} in this context</span>
+          <span class="status ${entry.status.className}"><span class="status__dot"></span>${esc(entry.state === 'install' ? 'Requires Home Screen' : entry.state === 'no' ? 'Not available on iOS' : entry.state === 'not-here' ? 'Not available in this context' : entry.state === 'ok' ? 'Available in this context' : entry.state === 'partial' ? 'Partial in this context' : 'Status unknown')}</span>
           ${cap.demo ? '<span class="status status--ok"><span class="status__dot"></span>runnable demo</span>' : '<span class="status status--neutral"><span class="status__dot"></span>detection only</span>'}
         </div>
       </header>
 
       <div class="detail__detected">
-        <span class="detail__detected-icon detail__detected-icon--${entry.state === 'no' ? 'no' : entry.state === 'partial' ? 'partial' : entry.state === 'install' ? 'install' : ''}">${icon(statusIcon(entry.state), 16)}</span>
+        <span class="detail__detected-icon detail__detected-icon--${entry.state === 'no' ? 'no' : entry.state === 'partial' ? 'partial' : entry.state === 'install' ? 'install' : entry.state === 'not-here' || entry.state === 'unknown' ? 'neutral' : ''}">${icon(statusIcon(entry.state), 16)}</span>
         <div>
           <b>${entry.live.ok ? 'Detected on this device' : entry.state === 'install' ? 'Requires the Home Screen context' : entry.state === 'no' ? 'Not available on iOS' : 'Not available in this context'}</b>
           <p>${esc(entry.live.note || (entry.live.ok ? 'The runtime probe passed in this context.' : entry.state === 'no' ? 'Safari on iOS does not expose this API.' : 'The runtime probe returned false.'))}</p>
@@ -776,7 +794,7 @@ const showSheet = (cap) => {
   if (!sheet.open) {
     sheet.showModal();
     state.sheetOpen = true;
-    document.body.classList.add('is-locked');
+    lockBody();
   }
   sheetScroll.scrollTop = 0;
   $('[data-copy-code]')?.addEventListener('click', async () => {
@@ -1012,16 +1030,16 @@ const installGuideHTML = () => {
 };
 
 const bindInstallDialog = () => {
-  $('[data-close-install]')?.addEventListener('click', () => installDialog.close());
-  $('[data-copy-page]')?.addEventListener('click', async () => {
+  $$('[data-close-install]', installContent).forEach((button) => button.addEventListener('click', () => installDialog.close()));
+  $('[data-copy-page]', installContent)?.addEventListener('click', async () => {
     const ok = await copyText(location.href);
     toast(ok ? 'Link copied' : 'Copy failed', ok ? 'ok' : 'bad');
   });
-  $('[data-recheck-install]')?.addEventListener('click', () => {
+  $('[data-recheck-install]', installContent)?.addEventListener('click', () => {
     installContent.innerHTML = installGuideHTML();
     bindInstallDialog();
   });
-  $('[data-install-native]')?.addEventListener('click', async () => {
+  $('[data-install-native]', installContent)?.addEventListener('click', async () => {
     const prompt = state.deferredPrompt;
     if (!prompt) return;
     prompt.prompt();
@@ -1038,7 +1056,7 @@ const openInstallDialog = () => {
   bindInstallDialog();
   if (!installDialog.open) {
     installDialog.showModal();
-    document.body.classList.add('is-locked');
+    lockBody();
   }
 };
 
@@ -1057,6 +1075,7 @@ const updateInstallButton = () => {
 
 $('#install-btn')?.addEventListener('click', openInstallDialog);
 $('[data-close-sheet]')?.addEventListener('click', () => closeSheet());
+$('#install-dialog .sheet__chrome [data-close-install]')?.addEventListener('click', () => installDialog.close());
 
 /* --------------------------------------------------------------------------
    Global events, service worker, PWA lifecycle
@@ -1160,14 +1179,21 @@ document.addEventListener('click', (event) => {
 sheet.addEventListener('close', () => {
   state.sheetOpen = false;
   cleanupDemo();
-  document.body.classList.remove('is-locked');
+  unlockBody();
+  // A previous sheet close can land after a fast route change. If the hash
+  // still points at a capability, bring the correct sheet back.
+  if (location.hash.startsWith('#/c/')) {
+    const id = location.hash.slice(4).split('?')[0];
+    const cap = CAP_BY_ID[id];
+    if (cap) requestAnimationFrame(() => { if (!sheet.open) showSheet(cap); });
+  }
 });
 sheet.addEventListener('cancel', (event) => {
   event.preventDefault();
   closeSheet();
 });
 installDialog.addEventListener('close', () => {
-  document.body.classList.remove('is-locked');
+  unlockBody();
 });
 installDialog.addEventListener('cancel', (event) => {
   event.preventDefault();
@@ -1232,7 +1258,9 @@ const boot = () => {
   $('#nav-count').textContent = String(CAPABILITIES.length);
   applyTheme(state.themeMode, false);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (!localStorage.getItem('atlas-theme')) applyTheme('system', false);
+    let saved = null;
+    try { saved = localStorage.getItem('atlas-theme'); } catch (_) {}
+    if (!saved) applyTheme('system', false);
   });
   updateNetworkUI();
   updateInstallButton();

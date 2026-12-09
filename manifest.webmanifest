@@ -2,17 +2,25 @@
   "id": "./",
   "name": "PWA Atlas — Every iOS Capability",
   "short_name": "PWA Atlas",
-  "description": "An installable field guide to every PWA capability on iPhone and iPad, with live runnable demos.",
+  "description": "An installable field guide to 121 PWA capabilities on iPhone and iPad, with 55 live runnable demos.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "browser"],
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
   "orientation": "any",
   "background_color": "#07080A",
   "theme_color": "#07080A",
   "lang": "en",
   "dir": "ltr",
-  "categories": ["developer", "utilities", "education"],
+  "categories": [
+    "developer",
+    "utilities",
+    "education"
+  ],
   "icons": [
     {
       "src": "assets/icons/icon.svg",
@@ -60,13 +68,23 @@
       "name": "Capability library",
       "short_name": "Library",
       "url": "./#/library",
-      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Run a capability scan",
       "short_name": "Scan",
       "url": "./#/scan",
-      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

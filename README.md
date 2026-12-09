@@ -2,7 +2,7 @@
 
 **Every PWA capability. One home screen.**
 
-An installable field guide to the web platform on iPhone and iPad. PWA Atlas maps **110 capabilities** with MDN Safari-on-iOS compatibility data, checks them again at runtime, and ships **55 runnable demos** across 74 capability entries. Twenty-four platform gaps are documented instead of hidden.
+An installable field guide to the web platform on iPhone and iPad. PWA Atlas maps **121 capabilities** with MDN Safari-on-iOS compatibility data, checks them again at runtime, and ships **55 runnable demos** across 74 capability entries. Twenty-seven platform gaps are documented instead of hidden.
 
 Live: **https://edmundapest.github.io/pwa-atlas/**
 
@@ -14,7 +14,7 @@ Live: **https://edmundapest.github.io/pwa-atlas/**
 - **Offline-first service worker** — versioned precache, network-first navigation fallback, stale-while-revalidate assets, explicit update lifecycle, navigation preload, push and notification-click handlers.
 - **55 live demos** — camera, microphone, MediaRecorder, Web Audio, speech synthesis/recognition, geolocation, device motion/orientation, wake lock, WebGL, WebGPU (WGSL), WebAssembly, workers, OffscreenCanvas, WebRTC loopback, View Transitions, AR Quick Look, Web Share (text + files), notifications, push subscriptions, badging, IndexedDB, OPFS, cookies, Cache Storage, storage persistence, CSS popovers/container queries/`:has()`/`color-mix()`, passkey and Apple Pay detection, and more.
 - **Runtime scanner** — evaluates every capability on the actual device, with a weighted support score and a copyable JSON report.
-- **Honest matrix** — distinguishes Available, Partial, Home Screen-only (push/badging), Not here, and Not on iOS. The 24 gaps include Web Bluetooth, NFC, USB, WebHID, Web Serial, Web MIDI, WebXR, Background Sync, Share Target, notification actions, vibration, battery and network information.
+- **Honest matrix** — distinguishes Available, Partial, Home Screen-only (push/badging), Not here, and Not on iOS. The 27 gaps include Web Bluetooth, NFC, USB, WebHID, Web Serial, Web MIDI, WebXR, Background Sync, Share Target, notification actions, vibration, battery and network information.
 - **Design** — dark instrument-panel aesthetic, warm-paper light mode, safe-area-aware top bar and tab bar, View Transitions, reduced-motion support, no runtime dependencies, no trackers.
 
 ## Run locally
@@ -68,7 +68,7 @@ sw.js                       offline shell, updates, push, notification clicks
 css/main.css                design system, responsive layout, sheet, demos
 js/theme.js                 pre-paint theme + status-bar colour
 js/app.js                   router, views, library, scanner, sheet, install guide
-js/registry.js              the 110-capability atlas (BCD keys + live probes)
+js/registry.js              the 121-capability atlas (BCD keys + live probes)
 js/support-data.js          generated Safari-on-iOS support records
 js/lib.js                   helpers, icons, toasts, clipboard, formatting
 js/demos.js                 demo registry

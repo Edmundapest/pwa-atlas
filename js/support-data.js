@@ -1,5 +1,10 @@
 /* Generated from @mdn/browser-compat-data 8.1.12. Do not edit by hand. */
 export const supportData = {
+  "api.Accelerometer": {
+    "v": null,
+    "partial": false,
+    "note": "Not supported."
+  },
   "api.AmbientLightSensor": {
     "v": null,
     "partial": false,
@@ -13,7 +18,17 @@ export const supportData = {
     "v": "26.0",
     "partial": false
   },
+  "api.BackgroundFetchManager": {
+    "v": null,
+    "partial": false,
+    "note": "Not supported."
+  },
   "api.BatteryManager": {
+    "v": null,
+    "partial": false,
+    "note": "Not supported."
+  },
+  "api.BeforeInstallPromptEvent": {
     "v": null,
     "partial": false,
     "note": "Not supported."
@@ -22,6 +37,10 @@ export const supportData = {
     "v": null,
     "partial": false,
     "note": "Not supported."
+  },
+  "api.BroadcastChannel": {
+    "v": "15.4",
+    "partial": false
   },
   "api.CacheStorage": {
     "v": "11.3",
@@ -109,10 +128,23 @@ export const supportData = {
     "v": "3.0",
     "partial": false
   },
+  "api.Gyroscope": {
+    "v": null,
+    "partial": false,
+    "note": "Not supported."
+  },
   "api.HID": {
     "v": null,
     "partial": false,
     "note": "Not supported."
+  },
+  "api.HTMLDialogElement": {
+    "v": "15.4",
+    "partial": false
+  },
+  "api.HTMLDialogElement.showModal": {
+    "v": "15.4",
+    "partial": false
   },
   "api.HTMLElement.popover": {
     "v": "18.3",
@@ -135,7 +167,16 @@ export const supportData = {
     "v": "27.0",
     "partial": false
   },
+  "api.LockManager": {
+    "v": "15.4",
+    "partial": false
+  },
   "api.MIDIAccess": {
+    "v": null,
+    "partial": false,
+    "note": "Not supported."
+  },
+  "api.Magnetometer": {
     "v": null,
     "partial": false,
     "note": "Not supported."
@@ -192,6 +233,10 @@ export const supportData = {
     "v": null,
     "partial": false,
     "note": "Not supported."
+  },
+  "api.Navigator.locks": {
+    "v": "15.4",
+    "partial": false
   },
   "api.Navigator.onLine": {
     "v": "3.2",
@@ -420,16 +465,36 @@ export const supportData = {
     "v": "13.0",
     "partial": false
   },
+  "css.at-rules.media.prefers-contrast": {
+    "v": "14.5",
+    "partial": false
+  },
   "css.at-rules.media.prefers-reduced-motion": {
     "v": "10.3",
+    "partial": false
+  },
+  "css.at-rules.property": {
+    "v": "16.4",
+    "partial": false
+  },
+  "css.properties.anchor-name": {
+    "v": "26.0",
     "partial": false
   },
   "css.properties.backdrop-filter": {
     "v": "18.0",
     "partial": false
   },
+  "css.properties.grid-template-columns.subgrid": {
+    "v": "16.0",
+    "partial": false
+  },
   "css.properties.scroll-timeline": {
     "v": "26.0",
+    "partial": false
+  },
+  "css.properties.text-wrap.balance": {
+    "v": "17.5",
     "partial": false
   },
   "css.types.color.color-mix": {
