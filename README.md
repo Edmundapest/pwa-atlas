@@ -8,6 +8,16 @@ Live: **https://edmundapest.github.io/pwa-atlas/**
 
 ---
 
+## Quality
+
+Lighthouse 12 against the live site (mobile, throttled):
+
+| Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|
+| **97** | **100** | **96** | **100** |
+
+The audit confirms the offline shell, manifest, icons, secure context, contrast and installability. The one best-practices deduction is the deliberate 8–10px monospace micro-label type scale used for the instrument-panel aesthetic.
+
 ## What is in the box
 
 - **Installable PWA** — manifest, maskable icons, 18 Apple launch images, standalone display, safe-area layout, a Home Screen-aware UI and an offline shell.
