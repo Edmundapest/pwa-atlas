@@ -1677,16 +1677,10 @@ const credential = await navigator.credentials.create({
     desc: 'WebGL 2 exposes programmable GPU rendering with GLSL ES 3.0. Safari supports it on iOS 15+. It remains the most portable way to render 3D and GPU-accelerated effects on the web.',
     icon: 'cube',
     bcd: ['api.WebGL2RenderingContext'],
-    check: () => {
-      try {
-        const gl = document.createElement('canvas').getContext('webgl2');
-        const ok = !!gl;
-        gl?.getExtension('WEBGL_lose_context')?.loseContext();
-        return { ok, note: ok ? 'A WebGL 2 context was created.' : 'WebGL 2 is not available.' };
-      } catch (error) {
-        return { ok: false, note: error.message };
-      }
-    },
+    check: () => ({
+      ok: 'WebGL2RenderingContext' in window,
+      note: 'A WebGL 2 context is created when the demo opens.'
+    }),
     demo: 'webgl',
     featured: true,
     notes: [

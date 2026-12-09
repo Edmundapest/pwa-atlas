@@ -1,5 +1,5 @@
 /* PWA Atlas service worker — offline shell, updates, push and notification clicks. */
-const VERSION = '2026.12.09.7';
+const VERSION = '2026.12.09.8';
 const SHELL_CACHE = `atlas-shell-${VERSION}`;
 const RUNTIME_CACHE = `atlas-runtime-${VERSION}`;
 
