@@ -1,0 +1,23 @@
+{
+  "name": "pwa-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PWA Atlas — every PWA capability, demonstrated on iOS.",
+  "scripts": {
+    "assets": "node scripts/generate-assets.mjs && node scripts/build-support.mjs && node scripts/build-wasm.mjs && python scripts/build-usdz.py && bash scripts/build-video.sh",
+    "support": "node scripts/build-support.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "serve": "node scripts/serve.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "test": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@mdn/browser-compat-data": "^8.1.12",
+    "ffmpeg-static": "^5.3.0",
+    "playwright": "^1.65.2",
+    "playwright-core": "^1.65.2",
+    "sharp": "^0.35.6",
+    "wabt": "^1.0.39"
+  }
+}
