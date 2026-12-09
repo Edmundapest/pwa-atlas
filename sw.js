@@ -1,5 +1,5 @@
 /* PWA Atlas service worker — offline shell, updates, push and notification clicks. */
-const VERSION = '2026.12.09.6';
+const VERSION = '2026.12.09.7';
 const SHELL_CACHE = `atlas-shell-${VERSION}`;
 const RUNTIME_CACHE = `atlas-runtime-${VERSION}`;
 
@@ -33,12 +33,8 @@ const CORE = [
 ];
 
 const OPTIONAL = [
-  './assets/media/demo.mp4',
-  './assets/media/pip-poster.png',
-  './assets/media/ar-poster.png',
   './assets/models/atlas-orb.usdz',
-  './assets/wasm/calc.wasm',
-  './assets/og.png'
+  './assets/wasm/calc.wasm'
 ];
 
 self.addEventListener('install', (event) => {

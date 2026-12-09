@@ -54,7 +54,11 @@ let failures = 0;
 for (const { id, demo } of ids) {
   const before = errors.length;
   await page.evaluate((id) => { location.hash = `#/c/${id}`; }, id);
-  await page.waitForTimeout(520);
+  await page.waitForTimeout(250);
+  await page.waitForFunction(() => {
+    const mount = document.querySelector('#demo-mount');
+    return mount && !mount.textContent.includes('Loading demo');
+  }, { timeout: 4000 }).catch(() => {});
   const open = await page.evaluate(() => document.querySelector('#sheet')?.open);
   const mounted = await page.locator('#demo-mount').count();
   const demoError = await page.locator('#demo-mount .readout__k', { hasText: 'Demo error' }).count();

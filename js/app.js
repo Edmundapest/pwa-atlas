@@ -8,7 +8,7 @@ import {
   CATEGORIES, CAPABILITIES, CAP_BY_ID, CATEGORY_BY_ID, evaluate, evaluateAll,
   scoreOf, countsOf, iosLabel, installedNow
 } from './registry.js';
-import { DEMOS, demoCount } from './demos.js';
+import { DEMO_LOADERS, demoCount } from './demos.js';
 
 const state = {
   view: 'overview',
@@ -24,6 +24,7 @@ const state = {
   revealObserver: null,
   sheetOpen: false,
   lockCount: 0,
+  demoToken: 0,
   themeMode: (() => { try { return localStorage.getItem('atlas-theme') || 'system'; } catch (_) { return 'system'; } })()
 };
 
@@ -256,7 +257,7 @@ const bentoHTML = () => `<div class="bento">
     if (!cap) return '';
     const entry = resultFor(cap.id);
     return `<button class="bento-card ${item.span} reveal" type="button" data-cap="${esc(cap.id)}" style="animation-delay:${index * 40}ms">
-      <div class="bento-card__viz">${item.viz}</div>
+      <div class="bento-card__viz" aria-hidden="true">${item.viz}</div>
       <span class="bento-card__arrow">${icon('arrow', 14)}</span>
       <div class="bento-card__meta"><span class="status__dot"></span>${esc(item.meta)}</div>
       <h3>${esc(cap.name)}</h3>
@@ -744,7 +745,8 @@ const statusIcon = (stateName) => {
 const showSheet = (cap) => {
   const entry = evaluate(cap);
   cleanupDemo();
-  const demo = DEMOS[cap.demo];
+  const demoToken = ++state.demoToken;
+  const demoLoader = DEMO_LOADERS[cap.demo];
   const reqs = (cap.requirements || []).map((req) => `<span class="req ${req === 'https' && window.isSecureContext ? 'req--on' : ''}">${esc(requirementLabel[req] || req)}</span>`).join('');
   sheetBody.innerHTML = `
     <article class="detail">
@@ -774,7 +776,7 @@ const showSheet = (cap) => {
 
       <section class="detail__section">
         <div class="detail__section-head"><span class="detail__section-title">Try it now</span>${cap.demo ? '<span class="mono" style="font-size:8px;color:var(--faint)">LIVE</span>' : ''}</div>
-        <div id="demo-mount">${demo ? '<div class="demo__panel"><div class="readout__k">Loading demo…</div></div>' : `<div class="demo__panel"><div class="readout__k" style="margin-bottom:4px">Detection only</div><p class="demo__hint">This capability is a browser/OS surface rather than an interactive API, or it needs a server or native app to complete the flow. The platform note below explains what to do.</p></div>`}</div>
+        <div id="demo-mount">${demoLoader ? '<div class="demo__panel"><div class="readout__k">Loading demo…</div></div>' : `<div class="demo__panel"><div class="readout__k" style="margin-bottom:4px">Detection only</div><p class="demo__hint">This capability is a browser/OS surface rather than an interactive API, or it needs a server or native app to complete the flow. The platform note below explains what to do.</p></div>`}</div>
       </section>
 
       <section class="detail__section">
@@ -802,26 +804,35 @@ const showSheet = (cap) => {
     toast(ok ? 'Code copied' : 'Copy failed', ok ? 'ok' : 'bad');
   });
 
-  if (demo) {
+  if (demoLoader) {
+    const mount = $('#demo-mount');
     requestAnimationFrame(async () => {
-      const mount = $('#demo-mount');
-      if (!mount) return;
+      if (!mount || demoToken !== state.demoToken) return;
       try {
+        const demo = await demoLoader();
+        if (!mount.isConnected || demoToken !== state.demoToken) return;
         const result = await demo(mount, {
           setTheme,
           openInstall: openInstallDialog,
           toast
         });
+        if (demoToken !== state.demoToken) {
+          if (typeof result === 'function') result();
+          return;
+        }
         if (typeof result === 'function') state.cleanup = result;
       } catch (error) {
         console.error('[atlas demo]', error);
-        mount.innerHTML = `<div class="demo__panel"><div class="readout__k" style="color:var(--bad)">Demo error</div><div class="readout__v" style="margin-top:4px;font-size:12px">${esc(error.message)}</div></div>`;
+        if (mount.isConnected && demoToken === state.demoToken) {
+          mount.innerHTML = `<div class="demo__panel"><div class="readout__k" style="color:var(--bad)">Demo error</div><div class="readout__v" style="margin-top:4px;font-size:12px">${esc(error.message)}</div></div>`;
+        }
       }
     });
   }
 };
 
 const closeSheet = ({ silent = false } = {}) => {
+  state.demoToken += 1;
   if (location.hash.startsWith('#/c/')) {
     history.replaceState(null, '', `#/${state.baseView}`);
     updateNav();
@@ -1178,6 +1189,7 @@ document.addEventListener('click', (event) => {
 /* Dialog close handlers */
 sheet.addEventListener('close', () => {
   state.sheetOpen = false;
+  state.demoToken += 1;
   cleanupDemo();
   unlockBody();
   // A previous sheet close can land after a fast route change. If the hash
@@ -1266,9 +1278,13 @@ const boot = () => {
   updateInstallButton();
   if (!location.hash) history.replaceState(null, '', '#/');
   handleRoute();
-  registerServiceWorker();
-  // Ensure a service worker update is checked on every launch.
-  navigator.serviceWorker?.ready.then((registration) => registration.update().catch(() => {}));
+  // Register after first paint so the precache never competes with the shell.
+  const startWorker = () => setTimeout(() => {
+    registerServiceWorker();
+    navigator.serviceWorker?.ready.then((registration) => registration.update().catch(() => {}));
+  }, 900);
+  if (document.readyState === 'complete') startWorker();
+  else window.addEventListener('load', startWorker, { once: true });
 };
 
 boot();

@@ -1,75 +1,87 @@
-import * as installDemos from './demos/install.js';
-import * as offlineDemos from './demos/offline.js';
-import * as pushDemos from './demos/push.js';
-import * as storageDemos from './demos/storage.js';
-import * as deviceDemos from './demos/device.js';
-import * as mediaDemos from './demos/media.js';
-import * as integrationDemos from './demos/integration.js';
-import * as graphicsDemos from './demos/graphics.js';
+/* Lazy demo loader. The demo modules are precached by the service worker but
+   parsed only when a capability sheet is opened. */
 
-export const DEMOS = {
-  manifest: installDemos.manifest,
-  install: installDemos.install,
-  environment: installDemos.environment,
-  icons: installDemos.icons,
-  splash: installDemos.splash,
-  theme: installDemos.theme,
-  'orientation-lock': installDemos.orientationLock,
-
-  'service-worker': offlineDemos.serviceWorker,
-  cache: offlineDemos.cache,
-  offline: offlineDemos.offline,
-  'sw-update': offlineDemos.swUpdate,
-
-  notifications: pushDemos.notifications,
-  push: pushDemos.push,
-  badging: pushDemos.badging,
-
-  localstorage: storageDemos.localstorage,
-  sessionstorage: storageDemos.sessionstorage,
-  indexeddb: storageDemos.indexeddb,
-  opfs: storageDemos.opfs,
-  storage: storageDemos.storage,
-  cookies: storageDemos.cookies,
-  downloads: storageDemos.downloads,
-
-  geolocation: deviceDemos.geolocation,
-  motion: deviceDemos.motion,
-  orientation: deviceDemos.orientation,
-  wakelock: deviceDemos.wakeLock,
-  fullscreen: deviceDemos.fullscreen,
-  touchpad: deviceDemos.touchpad,
-  gamepad: deviceDemos.gamepad,
-  clipboard: deviceDemos.clipboard,
-  'visual-viewport': deviceDemos.visualViewport,
-  permissions: deviceDemos.permissions,
-  vibration: deviceDemos.vibration,
-
-  camera: mediaDemos.camera,
-  microphone: mediaDemos.microphone,
-  'file-capture': mediaDemos.fileCapture,
-  'web-audio': mediaDemos.webAudio,
-  pip: mediaDemos.pip,
-  speech: mediaDemos.speech,
-  'screen-capture': mediaDemos.screenCapture,
-
-  share: integrationDemos.share,
-  ar: integrationDemos.ar,
-  payment: integrationDemos.payment,
-  passkeys: integrationDemos.passkeys,
-  css: integrationDemos.css,
-  security: integrationDemos.security,
-  crypto: integrationDemos.crypto,
-
-  webgl: graphicsDemos.webgl,
-  webgpu: graphicsDemos.webgpu,
-  wasm: graphicsDemos.wasm,
-  worker: graphicsDemos.worker,
-  offscreen: graphicsDemos.offscreen,
-  compression: graphicsDemos.compression,
-  'view-transitions': graphicsDemos.viewTransitions,
-  animations: graphicsDemos.animations,
-  webrtc: graphicsDemos.webrtc
+const MODULES = {
+  install: () => import('./demos/install.js'),
+  offline: () => import('./demos/offline.js'),
+  push: () => import('./demos/push.js'),
+  storage: () => import('./demos/storage.js'),
+  device: () => import('./demos/device.js'),
+  media: () => import('./demos/media.js'),
+  integration: () => import('./demos/integration.js'),
+  graphics: () => import('./demos/graphics.js')
 };
 
-export const demoCount = Object.keys(DEMOS).length;
+const MAP = {
+  manifest: ['install', 'manifest'],
+  install: ['install', 'install'],
+  environment: ['install', 'environment'],
+  icons: ['install', 'icons'],
+  splash: ['install', 'splash'],
+  theme: ['install', 'theme'],
+  'orientation-lock': ['install', 'orientationLock'],
+
+  'service-worker': ['offline', 'serviceWorker'],
+  cache: ['offline', 'cache'],
+  offline: ['offline', 'offline'],
+  'sw-update': ['offline', 'swUpdate'],
+
+  notifications: ['push', 'notifications'],
+  push: ['push', 'push'],
+  badging: ['push', 'badging'],
+
+  localstorage: ['storage', 'localstorage'],
+  sessionstorage: ['storage', 'sessionstorage'],
+  indexeddb: ['storage', 'indexeddb'],
+  opfs: ['storage', 'opfs'],
+  storage: ['storage', 'storage'],
+  cookies: ['storage', 'cookies'],
+  downloads: ['storage', 'downloads'],
+
+  geolocation: ['device', 'geolocation'],
+  motion: ['device', 'motion'],
+  orientation: ['device', 'orientation'],
+  wakelock: ['device', 'wakeLock'],
+  fullscreen: ['device', 'fullscreen'],
+  touchpad: ['device', 'touchpad'],
+  gamepad: ['device', 'gamepad'],
+  clipboard: ['device', 'clipboard'],
+  'visual-viewport': ['device', 'visualViewport'],
+  permissions: ['device', 'permissions'],
+  vibration: ['device', 'vibration'],
+
+  camera: ['media', 'camera'],
+  microphone: ['media', 'microphone'],
+  'file-capture': ['media', 'fileCapture'],
+  'web-audio': ['media', 'webAudio'],
+  pip: ['media', 'pip'],
+  speech: ['media', 'speech'],
+  'screen-capture': ['media', 'screenCapture'],
+
+  share: ['integration', 'share'],
+  ar: ['integration', 'ar'],
+  payment: ['integration', 'payment'],
+  passkeys: ['integration', 'passkeys'],
+  css: ['integration', 'css'],
+  security: ['integration', 'security'],
+  crypto: ['integration', 'crypto'],
+
+  webgl: ['graphics', 'webgl'],
+  webgpu: ['graphics', 'webgpu'],
+  wasm: ['graphics', 'wasm'],
+  worker: ['graphics', 'worker'],
+  offscreen: ['graphics', 'offscreen'],
+  compression: ['graphics', 'compression'],
+  'view-transitions': ['graphics', 'viewTransitions'],
+  animations: ['graphics', 'animations'],
+  webrtc: ['graphics', 'webrtc']
+};
+
+export const DEMO_LOADERS = Object.fromEntries(
+  Object.entries(MAP).map(([id, [moduleName, exportName]]) => [
+    id,
+    () => MODULES[moduleName]().then((module) => module[exportName])
+  ])
+);
+
+export const demoCount = Object.keys(DEMO_LOADERS).length;

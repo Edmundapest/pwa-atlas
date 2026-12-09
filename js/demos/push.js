@@ -4,6 +4,11 @@ import { q, qa, panel, kv, readout, createBag, errorPanel, logLine, base64url, f
 const INBOX_KEY = 'atlas-inbox';
 const VAPID_KEY = 'atlas-vapid';
 
+const swReady = () => Promise.race([
+  navigator.serviceWorker?.ready,
+  new Promise((resolve) => setTimeout(() => resolve(null), 4500))
+]);
+
 const readInbox = () => {
   try { return JSON.parse(localStorage.getItem(INBOX_KEY) || '[]'); } catch (_) { return []; }
 };
@@ -63,7 +68,8 @@ export function notifications(el, ctx = {}) {
       return;
     }
     try {
-      const reg = await navigator.serviceWorker.ready;
+      const reg = await swReady();
+      if (!reg) throw new Error('Service worker is not ready yet. Reload once and try again.');
       await reg.showNotification(title, {
         body,
         icon: 'assets/icons/icon-192.png',
@@ -81,7 +87,8 @@ export function notifications(el, ctx = {}) {
 
   const render = async () => {
     permission = Notification.permission;
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await swReady();
+    if (!reg) { el.innerHTML = errorPanel('The service worker is not ready yet.', 'Reload the page once so the offline shell can register.'); return; }
     let active = [];
     try { active = await reg.getNotifications(); } catch (_) {}
     const badgeSupported = typeof navigator.setAppBadge === 'function';
@@ -138,7 +145,8 @@ export function notifications(el, ctx = {}) {
     });
     q('[data-clear]', el)?.addEventListener('click', async () => {
       try {
-        const reg = await navigator.serviceWorker.ready;
+        const reg = await swReady();
+        if (!reg) throw new Error('Service worker is not ready yet.');
         const active = await reg.getNotifications();
         active.forEach((item) => item.close());
         if (typeof navigator.clearAppBadge === 'function') await navigator.clearAppBadge();
@@ -172,8 +180,8 @@ const getPushManager = async () => {
   if ('pushManager' in window) return { manager: window.pushManager, kind: 'declarative' };
   if (!('serviceWorker' in navigator)) return { manager: null, kind: 'none' };
   try {
-    const reg = await navigator.serviceWorker.ready;
-    if (reg.pushManager) return { manager: reg.pushManager, kind: 'service worker' };
+    const reg = await swReady();
+    if (reg?.pushManager) return { manager: reg.pushManager, kind: 'service worker' };
   } catch (_) {}
   return { manager: null, kind: 'none' };
 };
@@ -295,7 +303,8 @@ export async function push(el) {
 
     q('[data-simulate]', el)?.addEventListener('click', async () => {
       try {
-        const reg = await navigator.serviceWorker.ready;
+        const reg = await swReady();
+        if (!reg) throw new Error('Service worker is not ready yet.');
         await reg.showNotification('PWA Atlas push', {
           body: 'This is a local simulation of a server push.',
           icon: 'assets/icons/icon-192.png',
